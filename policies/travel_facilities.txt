@@ -1,0 +1,45 @@
+# ABC Company Corporate Travel & Facilities Guidelines
+
+## 1. Travel Booking Guide and Policy
+This guide outlines the standard operating procedures for booking business-related travel (domestic and international) for ABC Company employees:
+- **Booking Channel**: All flights, train tickets, and hotel accommodations must be booked through the company's designated corporate travel agency portal (e.g., Carlson Wagonlit Travel - CWT) or the local Travel desk. Direct personal bookings are not reimbursable unless pre-approved by the Finance Director.
+- **Flight Class Eligibility**:
+  - **Domestic**: Economy class only.
+  - **International (Flight duration under 6 hours)**: Economy class only.
+  - **International (Flight duration over 6 hours)**: Premium Economy class (eligible for Level 4 / Leads and above) or standard Economy (Level 1-3). Business class is strictly restricted to Directors, VPs, and Executive Management.
+- **Hotel Allowances**: Accommodations are booked in company-approved 3-star and 4-star corporate partner hotels. Daily meal allowance (per diem) varies by destination country (e.g., USD 75 per day in the US, EUR 60 per day in Europe).
+
+## 2. Employee Travel Etiquette
+ABC Company employees represent the company's reputation globally. Employees must:
+- Dress in smart business casuals during client visits and professional conferences.
+- Adhere to the ABC Company Code of Conduct during all travel timelines.
+- Avoid excessive alcohol consumption or inappropriate behavior during business dinners or official corporate gatherings.
+
+## 3. FAQ - Creche Facility
+### Q1: Is creche facility available for employees?
+Yes. In accordance with the Maternity Benefit (Amendment) Act, ABC Company India provides corporate creche facilities for the children of permanent employees.
+
+### Q2: What is the age limit for children to use the creche?
+The creche facility is available for children between the ages of **6 months and 6 years**.
+
+### Q3: Where is the creche located, and what are the timings?
+We have tied up with premium external day-care centers located within a 2-kilometer radius of our main Bengaluru office campus (e.g., KLAY Prep Schools and Daycare). The facility operates from **8:30 AM to 6:30 PM**, Monday to Friday. ABC Company fully subsidizes the monthly base fee, while parents bear any optional meal/activity costs.
+
+---
+
+## 4. FAQ Series - Resignation and Exit Formalities
+### Q1: What is the notice period upon resignation?
+For permanent employees in India, the standard notice period is **90 days** (3 months). For probationary employees, the notice period is **30 days**.
+
+### Q2: Can the notice period be waived or bought out?
+Notice period buy-out is subject to strict departmental approval and business requirements. If approved, the employee pays the company (or the company deducts from the final settlement) an amount equivalent to the basic salary for the short notice period.
+
+### Q3: How does the exit clearance process work?
+Upon submission of resignation in the HR portal:
+1. **Approval**: Reporting manager reviews and accepts the resignation, confirming the Last Working Day (LWD).
+2. **Clearance Workflow**: HR triggers a digital clearance ticket. The employee must obtain departmental clearances from:
+   - IT Asset Management (returning laptop, monitors, smart card, and accessories).
+   - Admin & Facilities (returning locker keys, ID badge, and parking passes).
+   - Finance (settlement of travel advances or expense dues).
+   - Library / Compliance (returning any company textbooks, records, or secure tokens).
+3. **Full & Final (F&F) Settlement**: The F&F statement and any remaining salary payouts, gratuity, and accrued leave encashment will be processed and credited within **30 to 45 working days** after the employee's Last Working Day.

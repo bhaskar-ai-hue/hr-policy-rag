@@ -1,0 +1,49 @@
+# ABC Company IT Career Framework and Progression Policy
+
+## 1. Overview
+The IT Career Framework is designed to outline technical, behavioural, and functional career tracks. This document governs competency mappings, promotions, and skill expectations across our technology divisions in India IT.
+
+## 2. IT Career Progression
+Career progression in the IT stream relies on a dual-track advancement system:
+- **Technical Specialist Track**: Focuses on deep technical expertise, architectural design, software development excellence, and engineering craftsmanship.
+- **Management & Leadership Track**: Focuses on project delivery, team leadership, business analysis, stakeholder management, and people development.
+
+Progression depends on:
+1. Meeting target technical and functional competencies.
+2. Consistent performance rating of "Meets Expectations" or "Exceeds Expectations" over the last two appraisal cycles.
+3. Availability of business requirements and role vacancies.
+
+## 3. Competency Applicability
+Competency expectations scale by job level:
+- **Associate / Level 1**: Basic understanding of tools. Requires close supervision.
+- **Engineer / Level 2**: Independent execution of tasks. Solid foundation of key domain competencies.
+- **Senior Engineer / Level 3**: Deep technical mastery. Guides juniors, designs small subsystems, and contributes to code reviews.
+- **Lead / Level 4**: Architect-level design. Drives technical roadmap, leads cross-functional teams, and sets engineering standards.
+
+## 4. UX Progression Competency Requirements
+To progress along the User Experience (UX) track, the following competencies are strictly evaluated:
+- **Interaction Design**: Master of wireframing, high-fidelity interactive prototyping, user journey mapping, and micro-interaction design using tools like Figma, Axure, and Adobe XD.
+- **User Research**: Ability to plan, conduct, and analyze generative/evaluative user research, usability testing, focus groups, and heuristic evaluations.
+- **Information Architecture**: Designing scalable navigational systems, taxonomies, and clear content hierarchies for enterprise portals.
+- **Visual Design & Typography**: Strong visual aesthetics, typography, grids, layout theory, and adherence to/expansion of the ABC Company design system.
+- **Collaboration & Prototyping**: Acting as a bridge between UX research and frontend development teams, converting assets into developer-friendly formats.
+
+## 5. Technical Competency Expectations: Quality Control (QC)
+For Quality Control and Software Testing roles, the technical expectations are:
+- **Automation Testing Frameworks**: Deep proficiency in Selenium Webdriver, Playwright, Cypress, and Appium for mobile automation.
+- **Testing Methodologies**: Mastery of Black Box, Grey Box, Integration, System, Performance (using JMeter/Gatling), and Security testing.
+- **CI/CD Integration**: Integrating automated test suites into Azure DevOps pipelines, GitHub Actions, and Jenkins.
+- **Defect Lifecycle Management**: Proficient usage of Jira, Azure Boards, and Bugzilla to track, triage, and document defects.
+- **API Testing**: Mastery of REST Assured, Postman, and SOAPUI for verification of microservices.
+
+## 6. Technical Competency: Application Development & Professional Services
+Application development teams are evaluated on:
+- Backend services (C#, .NET Core, Java Spring Boot, Python).
+- Frontend applications (React.js, Angular, Vue.js, clean HTML5/CSS3).
+- Database systems (SQL Server, PostgreSQL, MongoDB).
+- Software design patterns, SOLID principles, and clean code practices.
+
+## 7. Technical Competency: CSM & Business Analysis (CSM&BA)
+For Customer Success Managers and Business Analysts, competencies include:
+- Requirements gathering, Agile product backlog management, user story drafting, and UML diagram design.
+- Customer relationship management, KPI tracking, and service-level agreement (SLA) monitoring.

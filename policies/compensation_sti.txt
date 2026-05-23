@@ -1,0 +1,35 @@
+# Annual Short-Term Incentive (STI) Scheme & Target Parameters 2025
+
+## 1. Overview
+The Short-Term Incentive (STI) or Variable Pay (VP) program rewards eligible employees for achieving both company-level organizational parameters and individual performance goals.
+
+## 2. STI Eligibility
+- All permanent and full-time employees on the corporate payroll of ABC Company India IT are eligible.
+- Contract workers, freelancers, and employees serving their notice period at the time of payout are excluded.
+- Pro-rata calculations apply to employees who joined midway through the fiscal year, provided they have completed a minimum of 6 months of continuous service.
+
+## 3. Variable Pay (VP) Calculation
+The STI payout is calculated using the following formula:
+$$\text{STI Payout} = \text{Annual Base Salary} \times \text{Target STI \%} \times \text{Individual Performance Multiplier (IPM)} \times \text{Org Parameter Achievement Multiplier (OPM)}$$
+
+Where:
+- **Target STI %**: Set based on the employee's job grade (ranging from 10% to 30%).
+- **Individual Performance Multiplier (IPM)**: Derived from the annual performance review:
+  - Outstanding (rating 5): 1.5
+  - Exceeds Expectations (rating 4): 1.2
+  - Meets Expectations (rating 3): 1.0
+  - Needs Improvement (rating 2): 0.5
+  - Unsatisfactory (rating 1): 0.0
+- **Org Parameter Achievement Multiplier (OPM)**: Derived from the company's annual financial and strategic target achievements.
+
+## 4. Org Parameter Achievements for 2025
+For the year 2025, the ABC Company India IT organizational parameters are weighted and achieved as follows:
+1. **Net Sales Growth**: Weight 30%. Target: 8.5% YoY growth. Actual Achieved: 9.1% YoY (Multiplier: 1.10).
+2. **Operating Profit Margin (EBITDA)**: Weight 40%. Target: 18.0%. Actual Achieved: 17.8% (Multiplier: 0.98).
+3. **Operational Efficiency & Automation Index**: Weight 20%. Target: 10.0% cost reduction. Actual Achieved: 11.5% cost reduction (Multiplier: 1.15).
+4. **Employee Net Promoter Score (eNPS)**: Weight 10%. Target: +45. Actual Achieved: +48 (Multiplier: 1.05).
+
+**Total Weighted Org Parameter Achievement (OPM) for 2025**: **1.057 (or 105.7%)**.
+
+## 5. Incentive Target Payout Timeline
+The final performance audits are completed in January, and the STI / Variable Pay payouts are disbursed along with the March salary cycle.

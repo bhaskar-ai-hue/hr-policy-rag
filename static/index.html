@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABC Company India IT - Enterprise HR Multi-Agent Portal</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="brand">
+                    <svg class="brand-logo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="url(#grad)" />
+                        <path d="M2 17L12 22L22 17M2 12L12 17L22 12" stroke="url(#grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <defs>
+                            <linearGradient id="grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#8b5cf6" />
+                                <stop offset="1" stop-color="#3b82f6" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <span class="brand-name">ABC Company HR</span>
+                </div>
+                <button class="toggle-sidebar-btn" id="hide-sidebar-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+
+            <!-- Policy Explore Area -->
+            <div class="sidebar-section">
+                <h3 class="section-title">Approved Documents</h3>
+                <div class="search-docs-box">
+                    <input type="text" id="doc-search" placeholder="Search policy registry...">
+                </div>
+                <div class="document-list" id="document-list">
+                    <div class="loading-spinner">Loading policy files...</div>
+                </div>
+            </div>
+
+            <!-- Sidebar Bottom Action -->
+            <div class="sidebar-footer">
+                <button class="footer-btn" id="open-settings-btn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    Settings & Key Vault
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN VIEW -->
+        <main class="main-content">
+            
+            <!-- HEADER -->
+            <header class="main-header">
+                <div class="header-left">
+                    <button class="menu-btn" id="show-sidebar-btn">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                    </button>
+                    <div class="engine-badge" id="engine-status-badge">
+                        <div class="status-dot pulsing"></div>
+                        <span id="engine-status-text">Connecting...</span>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <span class="user-profile">India IT Hub</span>
+                </div>
+            </header>
+
+            <!-- CHAT WORKSPACE -->
+            <div class="chat-workspace">
+                
+                <!-- Welcome Dashboard (Visible only when chat is empty) -->
+                <div class="welcome-screen" id="welcome-screen">
+                    <div class="welcome-intro">
+                        <h1 class="welcome-title">
+                            <span>Hello, Employee</span><br>
+                            <span class="gradient-text">How can I guide you today?</span>
+                        </h1>
+                        <p class="welcome-subtitle">I'm your corporate HR Policy Agent. I route queries, run Agentic RAG, and reference only approved India guidelines.</p>
+                    </div>
+
+                    <!-- Quick Suggestions -->
+                    <div class="suggestions-grid">
+                        <div class="suggestion-card" data-query="Is Apollo Hospital covered under CARE insurance?">
+                            <div class="card-icon insurance">🏥</div>
+                            <div class="card-title">Hospital Coverage</div>
+                            <p class="card-desc">Check if Apollo Hospital is excluded from cashless CARE plans.</p>
+                        </div>
+                        <div class="suggestion-card" data-query="What competencies are required for UX progression?">
+                            <div class="card-icon career">📈</div>
+                            <div class="card-title">UX Progression</div>
+                            <p class="card-desc">See the required engineering technical competencies.</p>
+                        </div>
+                        <div class="suggestion-card" data-query="How do I raise a POSH complaint?">
+                            <div class="card-icon safety">🛡️</div>
+                            <div class="card-title">POSH Safety</div>
+                            <p class="card-desc">Review ICC members, processes, and confidential reporting.</p>
+                        </div>
+                        <div class="suggestion-card" data-query="What are the mobile phone reimbursement rules?">
+                            <div class="card-icon local">📱</div>
+                            <div class="card-title">Mobile Guidelines</div>
+                            <p class="card-desc">Check the 2026 reimbursement caps and guidelines.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Messages Scroll Container -->
+                <div class="messages-container" id="messages-container" style="display: none;">
+                    <!-- Messages populated dynamically -->
+                </div>
+            </div>
+
+            <!-- CHAT CONTROLS -->
+            <div class="chat-controls-area">
+                
+                <!-- MULTI-AGENT ROUTING VISUALIZER -->
+                <div class="pipeline-visualizer" id="pipeline-visualizer" style="display: none;">
+                    <div class="pipeline-step" id="step-validation">
+                        <div class="step-indicator">1</div>
+                        <span class="step-label">Validate Input</span>
+                    </div>
+                    <div class="pipeline-connector"></div>
+                    <div class="pipeline-step" id="step-router">
+                        <div class="step-indicator">2</div>
+                        <span class="step-label">Central Router</span>
+                    </div>
+                    <div class="pipeline-connector"></div>
+                    <div class="pipeline-step" id="step-specialist">
+                        <div class="step-indicator">3</div>
+                        <span class="step-label" id="specialist-label">Specialist Agent</span>
+                    </div>
+                    <div class="pipeline-connector"></div>
+                    <div class="pipeline-step" id="step-rag">
+                        <div class="step-indicator">4</div>
+                        <span class="step-label">RAG Retrieval</span>
+                    </div>
+                    <div class="pipeline-connector"></div>
+                    <div class="pipeline-step" id="step-generate">
+                        <div class="step-indicator">5</div>
+                        <span class="step-label">Response</span>
+                    </div>
+                </div>
+
+                <!-- Input Box Container -->
+                <div class="input-container">
+                    <form id="chat-form" class="chat-form">
+                        <input type="text" id="query-input" placeholder="Ask about career progression, insurance, holidays, travel, compliance..." autocomplete="off">
+                        <button type="submit" class="send-btn" id="send-btn">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                        </button>
+                    </form>
+                </div>
+                <div class="disclaimer">
+                    ABC Company Multi-Agent Assistant references official documents. Always consult the appropriate ICC or HRBP committees for personal grievances.
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div class="modal-overlay" id="settings-modal" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>API Vault & Settings</h2>
+                <button class="close-modal-btn" id="close-settings-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-intro">By default, the assistant runs on a <strong>Deterministic Local Semantic Simulator</strong>, requiring 0 external APIs. Enter keys below to enable dynamic, production-level LLM reasoning.</p>
+                
+                <div class="settings-form-group">
+                    <label for="gemini-key-input">Gemini API Key</label>
+                    <input type="password" id="gemini-key-input" placeholder="AIzaSy...">
+                    <small>Uses Google Gemini (e.g. gemini-1.5-flash) for RAG synthesis and routing.</small>
+                </div>
+
+                <div class="settings-form-group">
+                    <label for="openai-key-input">OpenAI API Key</label>
+                    <input type="password" id="openai-key-input" placeholder="sk-proj-...">
+                    <small>Uses OpenAI (e.g. gpt-4o-mini) for RAG synthesis and routing.</small>
+                </div>
+                
+                <div class="modal-info-banner">
+                    <strong>Active Engine Status:</strong>
+                    <ul class="engine-check-list">
+                        <li>Local Simulator: <span class="badge success">Active</span></li>
+                        <li>Google Gemini: <span class="badge" id="status-gemini">Inactive</span></li>
+                        <li>OpenAI GPT: <span class="badge" id="status-openai">Inactive</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn secondary-btn" id="reset-settings-btn">Clear Keys</button>
+                <button class="btn primary-btn" id="save-settings-btn">Save Configurations</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Policy Document Detail Modal -->
+    <div class="modal-overlay" id="document-modal" style="display: none;">
+        <div class="modal-card doc-view-card">
+            <div class="modal-header">
+                <h2 id="doc-modal-title">Document Viewer</h2>
+                <button class="close-modal-btn" id="close-doc-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="modal-body" id="doc-modal-body">
+                <!-- Loaded doc text here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

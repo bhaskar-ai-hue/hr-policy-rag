@@ -1,0 +1,27 @@
+# ABC Company Recruitment & Selection Policy (Group Standard)
+
+## 1. Objective and Principles
+ABC Company is committed to attracting, identifying, and hiring a diverse group of highly skilled professionals. This policy ensures recruitment is fair, transparent, and merit-based.
+
+## 2. Hiring Guidelines
+- **Role Approval**: Every job vacancy must be backed by an approved headcount request, documented in the Global HRIS system, and authorized by the local Head of HR and Business Unit Director.
+- **Job Description (JD)**: Every open position must have a clearly defined JD specifying responsibilities, technical competencies, target job level, and reporting line.
+- **Diversity and Inclusion**: At least 30% of shortlisted candidates for any open position should represent diverse talent pools.
+
+## 3. Structured Selection Process
+Our standardized recruitment and selection workflow includes the following steps:
+1. **Sourcing and Screening**: HR recruiters screen candidate resumes from job portals, direct applications, and employee referrals.
+2. **Initial Technical Screening (Round 1)**: A 30 to 45-minute technical assessment conducted by a Senior Engineer or Technical Lead to evaluate core programming, engineering, or testing capabilities.
+3. **Deep-Dive Architecture & Domain Interview (Round 2)**: A 60-minute in-depth panel interview assessing system design, problem-solving, architectural skills, or functional competence.
+4. **Behavioral & Cultural Fitment (Round 3)**: Led by HR and a Department Head to evaluate behavioral competencies, collaboration, communication, and alignment with ABC Company Core Values.
+5. **Final Leadership/Director Alignment**: Final discussion with the Managing Director or VP of Technology for senior grades (Level 3+).
+
+## 4. Candidate Evaluation
+- Interviewers must submit structured feedback in the Applicant Tracking System (ATS) within 24 hours of each round.
+- Candidates are scored on a scale of 1 to 5 across pre-defined technical and functional competencies.
+- Minimum average score required for hire is **3.5 out of 5.0**.
+
+## 5. Employee Referral Program
+- Full-time permanent employees can refer external candidates through the Employee Referral Portal.
+- A referral bonus (ranging from INR 15,000 to INR 50,000 based on the job grade) is paid if the referred candidate is successfully hired and completes their 6-month probationary period.
+- Referral bonuses are paid in the salary cycle following the completion of the probation period.

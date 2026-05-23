@@ -1,0 +1,39 @@
+# ABC Company Compliance, Ethics, and IT User Guidelines
+
+## 1. ABC Company Core Values
+Our daily operations, business decisions, and employee interactions are guided by four core values:
+- **Customer Focus**: We partner with our clients to deliver value-driven solutions.
+- **Performance**: We strive for excellence, operational discipline, and market leadership.
+- **Innovation**: We continuously improve, create, and adapt in a changing world.
+- **Responsibility**: We hold ourselves accountable for environmental sustainability, safety, and uncompromising ethical conduct.
+
+## 2. Code of Conduct and Ethics Violations
+The Code of Conduct defines absolute boundaries for employee conduct:
+- **Anti-Corruption**: Zero tolerance for bribery, illegal kickbacks, or facilitation payments.
+- **Conflict of Interest**: Employees must disclose any personal interest, financial investment, or family relationship that may conflict with ABC Company's business interests.
+- **Fair Competition**: Strictly abiding by anti-trust laws and fair trade standards.
+
+Violations of the Code of Conduct are subject to disciplinary action, including suspension, immediate termination of employment, and legal action if necessary.
+
+## 3. Whistleblower Policy and Process
+Employees who witness ethical breaches, financial fraud, harassment, or safety violations have the right and responsibility to report them anonymously:
+- **Reporting Channels**:
+  - Global Ethics Hotline (available 24/7 in multiple languages).
+  - Online Ethics Portal: `abc company.ethicspoint.com`.
+  - Written report to the Local Compliance Officer or Regional HR Director.
+- **Non-Retaliation Guarantee**: ABC Company guarantees 100% protection against retaliation, victimization, or adverse career impacts for whistleblowers who report in good faith. Reports are investigated with strict confidentiality by the Corporate Compliance Committee.
+
+## 4. PEP (Politically Exposed Persons) Policy
+- All new clients, suppliers, senior employees, and strategic partners must undergo standard PEP checks.
+- If a candidate or representative is identified as a Politically Exposed Person (has close links with government officials, state agencies, or political parties), approvals must be secured from the Global Chief Legal Officer before onboarding.
+
+## 5. Handheld Device Directive & Mobile Compliance
+- Employees are strictly prohibited from using personal handheld devices (mobiles, tablets) to access, download, or store confidential ABC Company source code, client intellectual property, or proprietary files.
+- Company-issued handheld devices must have Mobile Device Management (MDM) software installed and active.
+- Connecting personal handheld devices to office workstations via USB to transfer data is a severe compliance violation.
+
+## 6. IT User Code
+- All corporate computing resources, networks, and communication tools are company property.
+- Users must use multi-factor authentication (MFA) to access systems.
+- Sharing passwords, credentials, or corporate access cards is strictly prohibited.
+- Downloading unapproved open-source or commercial software is blocked by IT admin. Any request must go through the IT helpdesk ticket system.

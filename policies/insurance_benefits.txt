@@ -1,0 +1,28 @@
+# CARE Insurance & Employee Benefits Manual (2025-26)
+
+## 1. Overview
+This document covers corporate medical insurance coverage, claims procedures, and benefits provided to all full-time India employees of ABC Company under our tie-up with CARE Insurance.
+
+## 2. Health Insurance Coverage
+- **Sum Insured**: Corporate floater policy covers employee, spouse, and up to 2 dependent children up to INR 5,00,000 per annum.
+- **Maternity Cover**: Covered up to INR 75,000 for normal delivery and INR 1,00,000 for Caesarean sections.
+- **Pre & Post Hospitalization**: Coverage extends to 30 days of pre-hospitalization and 60 days of post-hospitalization medical expenses.
+- **Domiciliary Hospitalization**: Covered if treatment is advised by a certified doctor due to non-availability of a hospital bed or condition severity.
+
+## 3. Claim Procedures
+Employees can file claims in two ways:
+1. **Cashless Treatment**: Available at network hospitals. Pre-authorization must be submitted at least 48 hours prior to planned admission, or within 24 hours of emergency admission.
+2. **Reimbursement Claims**: If treated at a non-network hospital, employees must submit all original bills, prescriptions, diagnostic reports, and the discharge summary within 15 days of discharge to the HR benefits helpdesk.
+
+## 4. Excluded Hospital List (No Cashless or Reimbursement Allowed)
+CARE Insurance maintains a strict registry of excluded hospitals due to previous administrative concerns or audits. Expenses incurred at these hospitals will NOT be eligible for cashless pre-authorization OR reimbursement claims, except in certified life-threatening emergencies.
+
+**Critical Excluded Hospital Directory (India Region):**
+- **Apollo Hospital, Bengaluru (Bannerghatta Road)**: Currently listed as **EXCLUDED** from the cashless network of CARE Insurance for standard procedures. However, emergency admissions in life-threatening cases may be approved on an exceptional, case-by-case basis by the ABC Company Corporate HR committee.
+- **Fortis Hospital, Mumbai (Mulund)**: Listed as **EXCLUDED** from both cashless and reimbursement coverage.
+- **Max Healthcare, New Delhi (Saket)**: **EXCLUDED** from cashless claims. Standard reimbursement remains active only for inpatient procedures.
+- **Aster CMI Hospital, Bengaluru**: **EXCLUDED** from cashless coverage. Reimbursement only.
+
+## 5. Other Benefits
+- **Annual Health Checkup**: Full-time employees are eligible for one comprehensive annual health checkup at partner diagnostics labs (e.g., Neuberg, Dr Lal PathLabs) fully sponsored by the company.
+- **Mental Wellness**: 6 sessions of free psychological counseling per year through our external Employee Assistance Program (EAP) provider, 1to1Help.
