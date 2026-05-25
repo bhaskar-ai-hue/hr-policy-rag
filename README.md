@@ -1,8 +1,8 @@
 # ABC Company - HR Policy Multi-Agent Routing RAG Portal
 
-An enterprise-grade, completely self-contained, multi-agent HR Policy Assistant built with a localized **Routing RAG (Retrieval-Augmented Generation)** architecture. 
+An enterprise-grade, completely self-contained, multi-agent HR Policy Assistant built with a localized **Routing RAG (Retrieval-Augmented Generation)** architecture and **LangGraph orchestration**.
 
-It serves a beautiful, Gemini-style web interface that visualizes multi-agent decision reasoning in real-time, features an integrated spelling typo-correction pipeline, and runs natively on an **isolated, portable Python 3 interpreter** with **zero external pip package dependencies**!
+It serves a beautiful web interface that visualizes multi-agent decision reasoning in real-time, features an integrated spelling typo-correction pipeline, and runs natively on an **isolated, portable Python 3 interpreter** with **zero external pip package dependencies**.
 
 ---
 
@@ -71,8 +71,14 @@ To prevent keyword routing failures from simple typos, the Central Router interc
 ### 🌟 Professional PDF Generation & Explorer (`policies/`)
 All markdown policy files are compiled into corporate-styled, print-ready `.pdf` files featuring elegant typography and tables (rendered headlessly via standard Microsoft Edge). Clicking a document in the sidebar explorer opens the PDF directly inside the browser's native PDF reader!
 
-### 🌟 Dual LLM & Simulator Engine
-Works completely offline out-of-the-box using a high-fidelity **Deterministic RAG Simulator** for immediate, exact matching of policy rules. The secure Settings Vault in the UI allows you to inject `Gemini` or `OpenAI` API keys dynamically to toggle on advanced, conversational LLM RAG synthesis.
+### 🌟 Local Ollama LLM + Simulator Fallback
+Works offline-first using a high-fidelity **Deterministic RAG Simulator** for immediate policy-grounded responses. The Settings panel lets you configure a local **Ollama** host and model (default: `http://localhost:11434`, `llama3.1:8b`) for advanced conversational routing and synthesis without external cloud APIs.
+
+### 🌟 LangGraph-Orchestrated Specialist Flow (`agent_graph.py`)
+Routing and execution are orchestrated through a compiled LangGraph flow: `route_query` -> `guardrail_or_clarify` or category node -> per-specialist subgraph (`retrieve_docs` -> `generate_answer`). Specialist metadata is defined as `AGENT_SPEC` in each `agents/*_agent.py` module, collected in `agents/__init__.py`, and assembled into `agent_specs` in `main.py`.
+
+### 🌟 Python-Only Backend + Frontend-Only JavaScript
+All backend logic (routing, graph orchestration, RAG retrieval, and response synthesis) is implemented in Python only. JavaScript is restricted to the browser frontend under `static/`.
 
 ---
 
@@ -81,8 +87,8 @@ Works completely offline out-of-the-box using a high-fidelity **Deterministic RA
 ```text
 hr-policy-rag/
 │
-├── agents/                 # Specialized RAG agents
-│   ├── __init__.py
+├── agents/                 # Router + specialist AGENT_SPEC modules + shared runtime
+│   ├── __init__.py         # Specialist AGENT_SPEC registry
 │   ├── base_agent.py       # Base Specialist (direct HTTPS API calls)
 │   ├── router_agent.py     # Central Router (Scope checks & autocorrect)
 │   ├── career_agent.py
@@ -99,16 +105,17 @@ hr-policy-rag/
 │   ├── *.pdf               # Client-facing print policies
 │   └── *.txt               # Chunking index text files
 │
-├── static/                 # Stunning Gemini-style frontend
+├── static/                 # Frontend web app (UI only)
 │   ├── index.html          # Interactive tracing layout
 │   ├── style.css           # Glassmorphism space design
 │   └── app.js              # Routing animations & API handlers
 │
 ├── python-embed/           # Portable standalone Python 3 interpreter
+├── agent_graph.py          # LangGraph orchestration + specialist subgraphs
 ├── rag_engine.py           # Pure-Python TF-IDF vector index matching
 ├── generate_pdfs.py        # PDF headless renderer
 ├── replace_trelleborg.py   # Global branding utility
-└── main.py                 # Pure-Python HTTP API backend coordinator
+└── main.py                 # Pure-Python HTTP API backend coordinator + agent_specs config
 ```
 
 ---
@@ -121,6 +128,18 @@ Simply run the portable Python executable targeting `main.py` inside the workspa
 .\python-embed\python.exe -u main.py
 ```
 Open **[http://localhost:8000](http://localhost:8000)** in your browser.
+
+### Optional: Enable Local Ollama LLM
+1. Start Ollama locally.
+2. Pull a model (example):
+```powershell
+ollama pull llama3.1:8b
+```
+3. In the UI Settings panel, set:
+   - `Ollama Host URL`: `http://localhost:11434`
+   - `Ollama Model`: `llama3.1:8b`
+
+If Ollama is unavailable, the application automatically falls back to the deterministic simulator.
 
 ---
 

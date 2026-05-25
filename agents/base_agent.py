@@ -15,9 +15,9 @@ class BaseAgent:
         pass
 
     def run_llm_or_simulator(self, query: str, context_documents: List[Dict[str, Any]]) -> str:
-        """Runs actual LLM call using pure standard libraries (no pip dependencies), otherwise falls back to simulator."""
-        gemini_key = os.environ.get("GEMINI_API_KEY")
-        openai_key = os.environ.get("OPENAI_API_KEY")
+        """Runs local Ollama LLM call, otherwise falls back to simulator."""
+        ollama_host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+        ollama_model = os.environ.get("OLLAMA_MODEL", "llama3.1:8b")
 
         doc_context_text = "\n\n".join([
             f"--- Document: {doc['file_name']} | Title: {doc['title']} ---\n{doc['content']}"
@@ -34,56 +34,36 @@ class BaseAgent:
             f"Answer:"
         )
 
-        if gemini_key:
+        if ollama_model:
             try:
-                return self.call_gemini(prompt, gemini_key)
+                return self.call_ollama(prompt, ollama_host, ollama_model)
             except Exception as e:
-                print(f"Gemini API call failed, falling back to simulator. Error: {e}")
-
-        if openai_key:
-            try:
-                return self.call_openai(prompt, openai_key)
-            except Exception as e:
-                print(f"OpenAI API call failed, falling back to simulator. Error: {e}")
+                print(f"Ollama call failed, falling back to simulator. Error: {e}")
 
         return self.simulate_response(query, context_documents)
 
-    def call_gemini(self, prompt: str, api_key: str) -> str:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
+    def call_ollama(self, prompt: str, host: str, model: str) -> str:
+        url = f"{host}/api/generate"
         payload = json.dumps({
-            "contents": [{"parts": [{"text": prompt}]}]
+            "model": model,
+            "prompt": prompt,
+            "stream": False,
+            "options": {
+                "temperature": 0.2
+            }
         }).encode("utf-8")
-        
-        req = urllib.request.Request(
-            url, 
-            data=payload, 
-            headers={"Content-Type": "application/json"}
-        )
-        
-        with urllib.request.urlopen(req, timeout=15) as response:
-            res_data = json.loads(response.read().decode("utf-8"))
-            return res_data["candidates"][0]["content"]["parts"][0]["text"]
 
-    def call_openai(self, prompt: str, api_key: str) -> str:
-        url = "https://api.openai.com/v1/chat/completions"
-        payload = json.dumps({
-            "model": "gpt-4o-mini",
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.2
-        }).encode("utf-8")
-        
         req = urllib.request.Request(
             url,
             data=payload,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {api_key}"
-            }
+            headers={"Content-Type": "application/json"}
         )
-        
+
         with urllib.request.urlopen(req, timeout=15) as response:
             res_data = json.loads(response.read().decode("utf-8"))
-            return res_data["choices"][0]["message"]["content"]
+            if "response" in res_data:
+                return res_data["response"]
+            raise ValueError(f"Malformed response from Ollama: {res_data}")
 
     def simulate_response(self, query: str, context_documents: List[Dict[str, Any]]) -> str:
         """High-fidelity deterministic response simulator when no LLM API is available."""

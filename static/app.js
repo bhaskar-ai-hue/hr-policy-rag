@@ -19,10 +19,9 @@ const openSettingsBtn = document.getElementById('open-settings-btn');
 const closeSettingsBtn = document.getElementById('close-settings-btn');
 const saveSettingsBtn = document.getElementById('save-settings-btn');
 const resetSettingsBtn = document.getElementById('reset-settings-btn');
-const geminiKeyInput = document.getElementById('gemini-key-input');
-const openaiKeyInput = document.getElementById('openai-key-input');
-const statusGemini = document.getElementById('status-gemini');
-const statusOpenai = document.getElementById('status-openai');
+const ollamaHostInput = document.getElementById('ollama-host-input');
+const ollamaModelInput = document.getElementById('ollama-model-input');
+const statusOllama = document.getElementById('status-ollama');
 
 // Doc Modal
 const documentModal = document.getElementById('document-modal');
@@ -102,11 +101,8 @@ async function updateStatusText() {
     try {
         const res = await fetch(`${API_BASE}/api/settings`);
         const settings = await res.json();
-        if (settings.gemini_active) {
-            engineStatusText.textContent = "Gemini LLM Active";
-            engineStatusDot.className = "status-dot pulsing";
-        } else if (settings.openai_active) {
-            engineStatusText.textContent = "GPT-4o RAG Active";
+        if (settings.ollama_active) {
+            engineStatusText.textContent = `Ollama Active (${settings.ollama_model || 'llama3.1:8b'})`;
             engineStatusDot.className = "status-dot pulsing";
         } else {
             engineStatusText.textContent = "Offline Simulator";
@@ -127,12 +123,16 @@ async function loadSettingsState() {
     try {
         const res = await fetch(`${API_BASE}/api/settings`);
         const data = await res.json();
-        
-        statusGemini.className = data.gemini_active ? "badge success" : "badge";
-        statusGemini.textContent = data.gemini_active ? "Active" : "Inactive";
-        
-        statusOpenai.className = data.openai_active ? "badge success" : "badge";
-        statusOpenai.textContent = data.openai_active ? "Active" : "Inactive";
+
+        statusOllama.className = data.ollama_active ? "badge success" : "badge";
+        statusOllama.textContent = data.ollama_active ? "Active" : "Inactive";
+
+        if (ollamaHostInput) {
+            ollamaHostInput.value = data.ollama_host || "http://localhost:11434";
+        }
+        if (ollamaModelInput) {
+            ollamaModelInput.value = data.ollama_model || "llama3.1:8b";
+        }
     } catch (e) {
         console.error("Failed to load settings registry:", e);
     }
@@ -140,8 +140,8 @@ async function loadSettingsState() {
 
 async function saveSettings() {
     const payload = {
-        gemini_key: geminiKeyInput.value ? geminiKeyInput.value : undefined,
-        openai_key: openaiKeyInput.value ? openaiKeyInput.value : undefined
+        ollama_host: ollamaHostInput.value ? ollamaHostInput.value : undefined,
+        ollama_model: ollamaModelInput.value ? ollamaModelInput.value : undefined
     };
     
     try {
@@ -153,21 +153,19 @@ async function saveSettings() {
         const result = await res.json();
         
         if (result.status === "updated") {
-            geminiKeyInput.value = "";
-            openaiKeyInput.value = "";
             settingsModal.style.display = 'none';
             checkHealth();
-            alert("Security parameters and API credentials saved successfully!");
+            alert("Ollama configuration saved successfully!");
         }
     } catch (e) {
-        alert("Failed to update API configurations.");
+        alert("Failed to update Ollama configuration.");
     }
 }
 
 async function clearSettings() {
     const payload = {
-        gemini_key: "",
-        openai_key: ""
+        ollama_host: "http://localhost:11434",
+        ollama_model: "llama3.1:8b"
     };
     try {
         await fetch(`${API_BASE}/api/settings`, {
@@ -175,11 +173,11 @@ async function clearSettings() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
-        geminiKeyInput.value = "";
-        openaiKeyInput.value = "";
+        ollamaHostInput.value = "http://localhost:11434";
+        ollamaModelInput.value = "llama3.1:8b";
         settingsModal.style.display = 'none';
         checkHealth();
-        alert("All custom API credentials flushed. Fallback to Local Simulator enabled.");
+        alert("Ollama settings reset. Fallback simulator remains available.");
     } catch (e) {
         alert("Clear command failed.");
     }

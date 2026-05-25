@@ -2,6 +2,8 @@ import os
 import json
 import re
 import urllib.parse
+import urllib.request
+import urllib.error
 import sys
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
@@ -10,17 +12,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 # Import RAG and Agents
 from rag_engine import RAGEngine
+from agents import SPECIALIST_AGENT_SPECS
 from agents.router_agent import RouterAgent
-from agents.base_agent import BaseAgent
-from agents.career_agent import CareerAgent
-from agents.insurance_agent import InsuranceAgent
-from agents.incentive_agent import IncentiveAgent
-from agents.holiday_agent import HolidayAgent
-from agents.recruitment_agent import RecruitmentAgent
-from agents.compliance_agent import ComplianceAgent
-from agents.posh_agent import POSHAgent
-from agents.local_guidelines_agent import LocalGuidelinesAgent
-from agents.travel_agent import TravelAgent
+from agent_graph import ChatOrchestrator
 
 PORT = 8000
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -31,18 +25,17 @@ STATIC_DIR = os.path.join(BASE_DIR, "static")
 rag_engine = RAGEngine(POLICIES_DIR)
 router_agent = RouterAgent()
 
-specialist_agents = {
-    "career": CareerAgent(),
-    "insurance": InsuranceAgent(),
-    "incentive": IncentiveAgent(),
-    "holiday": HolidayAgent(),
-    "recruitment": RecruitmentAgent(),
-    "compliance": ComplianceAgent(),
-    "posh": POSHAgent(),
-    "local_guidelines": LocalGuidelinesAgent(),
-    "travel": TravelAgent(),
-    "general": BaseAgent()
-}
+agent_specs = [
+    *SPECIALIST_AGENT_SPECS,
+    {
+        "name": "Base Specialist Agent",
+        "category": "general",
+        "source_documents": [],
+        "escalation_contact": "HR Helpdesk (hr.helpdesk@abc company.com)",
+    },
+]
+
+chat_orchestrator = ChatOrchestrator(router_agent, agent_specs, rag_engine)
 
 MIME_TYPES = {
     ".html": "text/html",
@@ -54,6 +47,16 @@ MIME_TYPES = {
     ".ico": "image/x-icon",
     ".svg": "image/svg+xml"
 }
+
+
+def check_ollama_available() -> bool:
+    host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+    try:
+        req = urllib.request.Request(f"{host}/api/tags", headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=2) as response:
+            return 200 <= response.status < 300
+    except Exception:
+        return False
 
 class HRHTTPRequestHandler(BaseHTTPRequestHandler):
 
@@ -114,8 +117,9 @@ class HRHTTPRequestHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             response = {
-                "gemini_active": bool(os.environ.get("GEMINI_API_KEY")),
-                "openai_active": bool(os.environ.get("OPENAI_API_KEY"))
+                "ollama_host": os.environ.get("OLLAMA_HOST", "http://localhost:11434"),
+                "ollama_model": os.environ.get("OLLAMA_MODEL", "llama3.1:8b"),
+                "ollama_active": check_ollama_available()
             }
             self.wfile.write(json.dumps(response).encode("utf-8"))
             return
@@ -187,30 +191,25 @@ class HRHTTPRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/settings":
             try:
                 payload = json.loads(post_data)
-                gemini_key = payload.get("gemini_key")
-                openai_key = payload.get("openai_key")
-                
-                if gemini_key is not None:
-                    if gemini_key.strip() == "":
-                        if "GEMINI_API_KEY" in os.environ:
-                            del os.environ["GEMINI_API_KEY"]
-                    else:
-                        os.environ["GEMINI_API_KEY"] = gemini_key.strip()
-                        
-                if openai_key is not None:
-                    if openai_key.strip() == "":
-                        if "OPENAI_API_KEY" in os.environ:
-                            del os.environ["OPENAI_API_KEY"]
-                    else:
-                        os.environ["OPENAI_API_KEY"] = openai_key.strip()
+                ollama_host = payload.get("ollama_host")
+                ollama_model = payload.get("ollama_model")
+
+                if ollama_host is not None:
+                    host_value = ollama_host.strip()
+                    os.environ["OLLAMA_HOST"] = host_value if host_value else "http://localhost:11434"
+
+                if ollama_model is not None:
+                    model_value = ollama_model.strip()
+                    os.environ["OLLAMA_MODEL"] = model_value if model_value else "llama3.1:8b"
 
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 response = {
                     "status": "updated",
-                    "gemini_active": bool(os.environ.get("GEMINI_API_KEY")),
-                    "openai_active": bool(os.environ.get("OPENAI_API_KEY"))
+                    "ollama_host": os.environ.get("OLLAMA_HOST", "http://localhost:11434"),
+                    "ollama_model": os.environ.get("OLLAMA_MODEL", "llama3.1:8b"),
+                    "ollama_active": check_ollama_available()
                 }
                 self.wfile.write(json.dumps(response).encode("utf-8"))
             except Exception as e:
@@ -234,84 +233,10 @@ class HRHTTPRequestHandler(BaseHTTPRequestHandler):
                     self.wfile.write(json.dumps({"error": "Empty query provided."}).encode("utf-8"))
                     return
 
-                trace = ["User Query received at Input Validation Layer."]
-                trace.append("Routing Agent analyzing scope, intent, and parameter completeness...")
-
-                router_analysis = router_agent.analyze_query(query)
-                is_hr = router_analysis["is_hr"]
-                missing_input = router_analysis["missing_input"]
-                category = router_analysis["category"]
-                method = router_analysis["method"]
-
-                trace.append(f"Router Decision: HR Scope = {is_hr} | Category = '{category}' | Method = {method}")
-
-                # Reject Out of Scope query
-                if not is_hr:
-                    rejection_message = (
-                        "I can assist only with HR-related policies, employee procedures, insurance, compliance, "
-                        "career framework, recruitment, travel, and company HR guidelines.\n\n"
-                        "Please ask a valid HR-related question."
-                    )
-                    trace.append("Detected non-HR/irrelevant query. Rejecting request.")
-                    self.send_response(200)
-                    self.send_header("Content-Type", "application/json")
-                    self.end_headers()
-                    response = {
-                        "answer": rejection_message,
-                        "agent": "Router Agent (Safety Layer)",
-                        "category": "out_of_scope",
-                        "documents_consulted": [],
-                        "escalation_path": "HR General Desk (hr.india@abc company.com)",
-                        "trace_logs": trace,
-                        "router_metrics": router_analysis
-                    }
-                    self.wfile.write(json.dumps(response).encode("utf-8"))
-                    return
-
-                # Check Incomplete insurance queries
-                if missing_input:
-                    clarification_message = (
-                        "Please provide additional details:\n\n"
-                        "1. **Insurance query type** (e.g., Cashless, Reimbursement, Maternity)\n"
-                        "2. **Hospital name** (if applicable)\n"
-                        "3. **Claim or benefit information needed**"
-                    )
-                    trace.append("Detected missing critical parameters for insurance query. Requesting clarifications.")
-                    self.send_response(200)
-                    self.send_header("Content-Type", "application/json")
-                    self.end_headers()
-                    response = {
-                        "answer": clarification_message,
-                        "agent": "Router Agent (Validation)",
-                        "category": "insurance_incomplete",
-                        "documents_consulted": [],
-                        "escalation_path": "HR Benefits Desk (benefits.india@abc company.com)",
-                        "trace_logs": trace,
-                        "router_metrics": router_analysis
-                    }
-                    self.wfile.write(json.dumps(response).encode("utf-8"))
-                    return
-
-                # Specialist Routing logic
-                agent = specialist_agents.get(category, specialist_agents["general"])
-                trace.append(f"Routing task to specialist: '{agent.name}'.")
-
-                agent_response = agent.process(query, context, rag_engine)
-                trace.extend(agent_response.get("trace_logs", []))
-                trace.append("Response compiled successfully.")
-
+                response = chat_orchestrator.handle_chat(query, context)
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
-                response = {
-                    "answer": agent_response["answer"],
-                    "agent": agent.name,
-                    "category": category,
-                    "documents_consulted": agent_response["documents_consulted"],
-                    "escalation_path": agent_response["escalation_path"],
-                    "trace_logs": trace,
-                    "router_metrics": router_analysis
-                }
                 self.wfile.write(json.dumps(response).encode("utf-8"))
 
             except Exception as e:

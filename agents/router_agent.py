@@ -79,9 +79,9 @@ class RouterAgent:
         return corrected
 
     def route_llm(self, query: str) -> Dict[str, Any]:
-        """Routes query using dynamic LLM calls via urllib."""
-        gemini_key = os.environ.get("GEMINI_API_KEY")
-        openai_key = os.environ.get("OPENAI_API_KEY")
+        """Routes query using local Ollama LLM via urllib."""
+        ollama_host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+        ollama_model = os.environ.get("OLLAMA_MODEL", "llama3.1:8b")
         
         prompt = (
             f"You are the central Router Agent for ABC Company's Enterprise HR Portal. Your primary tasks are:\n"
@@ -93,45 +93,27 @@ class RouterAgent:
             f"JSON Output:"
         )
 
-        if gemini_key:
+        if ollama_model:
             try:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={gemini_key}"
+                url = f"{ollama_host}/api/generate"
                 payload = json.dumps({
-                    "contents": [{"parts": [{"text": prompt}]}]
+                    "model": ollama_model,
+                    "prompt": prompt,
+                    "stream": False,
+                    "options": {
+                        "temperature": 0.0
+                    }
                 }).encode("utf-8")
-                
-                req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=10) as response:
-                    res_data = json.loads(response.read().decode("utf-8"))
-                    txt = res_data["candidates"][0]["content"]["parts"][0]["text"]
-                    match = re.search(r'\{.*\}', txt, re.DOTALL)
-                    if match:
-                        return json.loads(match.group(0))
-            except Exception as e:
-                print(f"Router LLM (Gemini) failed: {e}")
 
-        if openai_key:
-            try:
-                url = "https://api.openai.com/v1/chat/completions"
-                payload = json.dumps({
-                    "model": "gpt-4o-mini",
-                    "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0.0
-                }).encode("utf-8")
-                
-                req = urllib.request.Request(
-                    url,
-                    data=payload,
-                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {openai_key}"}
-                )
-                with urllib.request.urlopen(req, timeout=10) as response:
+                req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=15) as response:
                     res_data = json.loads(response.read().decode("utf-8"))
-                    txt = res_data["choices"][0]["message"]["content"]
+                    txt = res_data.get("response", "")
                     match = re.search(r'\{.*\}', txt, re.DOTALL)
                     if match:
                         return json.loads(match.group(0))
             except Exception as e:
-                print(f"Router LLM (OpenAI) failed: {e}")
+                print(f"Router LLM (Ollama) failed: {e}")
 
         return {}
 

@@ -7,7 +7,7 @@ This document provides a comprehensive technical breakdown of the system archite
 
 ## 1. Technical Architecture & System Piping
 
-The portal operates as a fully isolated, zero-dependency, multi-agent pipeline. It coordinates safety layers, autocorrection engines, a central router, nine specialist agents, and a local TF-IDF semantic vector search index.
+The portal operates as a fully isolated, zero-dependency, graph-orchestrated multi-agent pipeline. It coordinates safety layers, autocorrection engines, a central router, LangGraph specialist-category nodes with per-specialist subgraphs, and a local TF-IDF semantic vector search index.
 
 ### System Pipeline Diagram
 
@@ -35,20 +35,20 @@ graph TD
     CompletenessCheck -- "No (Incomplete)" --> Clarification["Parameter Validation<br/>(Prompts for details)"]
     CompletenessCheck -- "Yes (Complete)" --> RouteDecision["Routing Decision Engine"]
     
-    subgraph "Specialist HR Agents Layer"
-        RouteDecision --> CareerAgent["Career Framework Agent"]
-        RouteDecision --> InsuranceAgent["Insurance & Benefits Agent"]
-        RouteDecision --> IncentiveAgent["Incentive & Compensation Agent"]
-        RouteDecision --> HolidayAgent["Holiday & Leave Agent"]
-        RouteDecision --> OtherAgents["Compliance, POSH, Local, Travel, Recruitment Agents"]
+    subgraph "LangGraph Specialist Category Layer"
+        RouteDecision --> CareerCategory["Career Framework Category"]
+        RouteDecision --> InsuranceCategory["Insurance & Benefits Category"]
+        RouteDecision --> IncentiveCategory["Incentive & Compensation Category"]
+        RouteDecision --> HolidayCategory["Holiday & Leave Category"]
+        RouteDecision --> OtherCategories["Compliance, POSH, Local, Travel, Recruitment, General"]
     end
     
     %% RAG Retrieval
-    CareerAgent --> RAGEngine["Local TF-IDF RAG Engine"]
-    InsuranceAgent --> RAGEngine
-    IncentiveAgent --> RAGEngine
-    HolidayAgent --> RAGEngine
-    OtherAgents --> RAGEngine
+    CareerCategory --> RAGEngine["Local TF-IDF RAG Engine"]
+    InsuranceCategory --> RAGEngine
+    IncentiveCategory --> RAGEngine
+    HolidayCategory --> RAGEngine
+    OtherCategories --> RAGEngine
     
     subgraph "Approved Knowledge Directory"
         RAGEngine --> PDFRegistry["PDF Policy Vault<br/>(e.g., holiday_lists.pdf)"]
@@ -63,7 +63,7 @@ graph TD
     
     %% Apply Styles
     class InputLayer,TypoEngine,RouterAgent,RouteDecision layerStyle;
-    class CareerAgent,InsuranceAgent,IncentiveAgent,HolidayAgent,OtherAgents agentStyle;
+    class CareerCategory,InsuranceCategory,IncentiveCategory,HolidayCategory,OtherCategories agentStyle;
     class PDFRegistry,TXTRegistry dbStyle;
     class RAGEngine,ReasoningLayer,ResponseBuilder activeStyle;
 ```
@@ -81,7 +81,13 @@ When a query enters `main.py`, it is instantly passed to the `RouterAgent`. The 
 The normalized query is evaluated against a multi-classification rule-based model:
 1. **Safety Rejection Boundary**: Queries containing unrelated themes (such as finance, weather, or software tutorials) are matched against negative trigger sets and immediately rejected.
 2. **Missing Parameter Detector**: Specific categories (e.g. `insurance`) undergo a parameter completeness check. If critical constraints (like a hospital name or claim type) are absent, the pipeline halts and generates an interactive, structured follow-up prompt.
-3. **Specialist Mapping**: Valid queries are parsed for category keywords. The agent with the highest classification density is assigned the task (with fallback to `BaseAgent`).
+3. **Specialist Mapping**: Valid queries are parsed for category keywords. The selected category is passed to the LangGraph orchestration layer, which routes execution to the matching category node and specialist subgraph.
+
+### B1. LangGraph Orchestration Layer (`agent_graph.py`)
+At startup, `ChatOrchestrator` compiles a graph using specialist metadata defined as `AGENT_SPEC` in `agents/*_agent.py` and assembled into `agent_specs` in `main.py`:
+1. Main graph nodes: `route_query`, `guardrail_or_clarify`, and one node per category (`agent_<category>`).
+2. Per-category subgraph: `retrieve_docs` -> `generate_answer`.
+3. If LangGraph is unavailable, a deterministic fallback path preserves the API response contract.
 
 ### C. Local TF-IDF Vector RAG Engine
 Instead of utilizing heavy, external database servers (e.g., Pinecone or Weaviate) that introduce installation friction, the system deploys a pure-Python, offline semantic index:
@@ -122,7 +128,7 @@ Server listening on http://localhost:8000
 Open your web browser and navigate to:
 **[http://localhost:8000](http://localhost:8000)**
 
-### Step 4: Add Custom LLM Credentials (Optional)
-1. In the top-right sidebar of the portal, click **Settings & Key Vault**.
-2. Paste your Google Gemini or OpenAI API Key.
-3. Click **Save Configurations**. The status badge in the header will instantly update to indicate the advanced generative RAG is active.
+### Step 4: Configure Local Ollama (Optional)
+1. In the top-right sidebar, open **Ollama Settings**.
+2. Set the local Ollama host URL (default `http://localhost:11434`).
+3. Set the model name (for example `llama3.1:8b`) and save.
