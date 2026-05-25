@@ -1,6 +1,143 @@
+import copy
+import hashlib
+import json
+import os
+import time
+from collections import OrderedDict
 from typing import Any, Dict
 
 from agents.base_agent import BaseAgent
+
+try:
+    import redis
+except Exception:
+    redis = None
+
+
+class QueryResponseCache:
+    """TTL response cache with optional Redis persistence and memory fallback."""
+
+    def __init__(
+        self,
+        enabled: bool = True,
+        ttl_seconds: int = 300,
+        max_entries: int = 256,
+        use_redis: bool = False,
+        redis_url: str = "redis://localhost:6379/0",
+        redis_key_prefix: str = "hr_rag:response:",
+    ):
+        self.enabled = enabled
+        self.ttl_seconds = max(1, int(ttl_seconds))
+        self.max_entries = max(1, int(max_entries))
+        self._store = OrderedDict()
+        self._hits = 0
+        self._misses = 0
+        self.redis_key_prefix = redis_key_prefix
+        self._redis_client = None
+        self.backend = "memory"
+
+        if self.enabled and use_redis and redis is not None:
+            try:
+                client = redis.Redis.from_url(redis_url, decode_responses=True, socket_timeout=1.5)
+                client.ping()
+                self._redis_client = client
+                self.backend = "redis"
+            except Exception:
+                self._redis_client = None
+                self.backend = "memory"
+
+    def make_key(self, query: str, context: Dict[str, Any]) -> str:
+        normalized_query = " ".join((query or "").strip().lower().split())
+        context_json = json.dumps(context or {}, sort_keys=True, separators=(",", ":"), default=str)
+        raw_key = f"{normalized_query}::{context_json}"
+        return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+
+    def _redis_key(self, key: str) -> str:
+        return f"{self.redis_key_prefix}{key}"
+
+    def get(self, key: str):
+        if not self.enabled:
+            return None
+
+        if self._redis_client is not None:
+            try:
+                cached = self._redis_client.get(self._redis_key(key))
+                if cached:
+                    self._hits += 1
+                    return json.loads(cached)
+            except Exception:
+                # Fallback to memory cache if Redis is temporarily unavailable.
+                pass
+
+        now = time.time()
+        item = self._store.get(key)
+        if item is None:
+            self._misses += 1
+            return None
+
+        if item["expires_at"] <= now:
+            del self._store[key]
+            self._misses += 1
+            return None
+
+        self._store.move_to_end(key)
+        self._hits += 1
+        return copy.deepcopy(item["value"])
+
+    def set(self, key: str, value: Dict[str, Any]):
+        if not self.enabled:
+            return
+
+        if self._redis_client is not None:
+            try:
+                self._redis_client.setex(
+                    self._redis_key(key),
+                    self.ttl_seconds,
+                    json.dumps(value, separators=(",", ":"), default=str),
+                )
+                return
+            except Exception:
+                # Fallback to memory cache if Redis is temporarily unavailable.
+                pass
+
+        self._store[key] = {
+            "value": copy.deepcopy(value),
+            "expires_at": time.time() + self.ttl_seconds,
+        }
+        self._store.move_to_end(key)
+
+        while len(self._store) > self.max_entries:
+            self._store.popitem(last=False)
+
+    def clear(self):
+        self._store.clear()
+        if self._redis_client is not None:
+            try:
+                cursor = 0
+                pattern = f"{self.redis_key_prefix}*"
+                while True:
+                    cursor, keys = self._redis_client.scan(cursor=cursor, match=pattern, count=200)
+                    if keys:
+                        self._redis_client.delete(*keys)
+                    if cursor == 0:
+                        break
+            except Exception:
+                pass
+
+    def stats(self) -> Dict[str, Any]:
+        data = {
+            "enabled": self.enabled,
+            "backend": self.backend,
+            "ttl_seconds": self.ttl_seconds,
+            "max_entries": self.max_entries,
+            "hits": self._hits,
+            "misses": self._misses,
+        }
+        if self._redis_client is not None:
+            data["in_memory_entries"] = len(self._store)
+        else:
+            data["entries"] = len(self._store)
+        return data
 
 
 class ChatOrchestrator:
@@ -16,7 +153,30 @@ class ChatOrchestrator:
         self._langgraph_enabled = False
         self._category_to_node = {}
         self._specialist_subgraphs = {}
+        self.response_cache = QueryResponseCache(
+            enabled=self._env_bool("ENABLE_RESPONSE_CACHE", True),
+            ttl_seconds=self._env_int("RESPONSE_CACHE_TTL_SECONDS", 300),
+            max_entries=self._env_int("RESPONSE_CACHE_MAX_ENTRIES", 256),
+            use_redis=self._env_bool("ENABLE_REDIS_CACHE", False),
+            redis_url=os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
+            redis_key_prefix=os.environ.get("REDIS_KEY_PREFIX", "hr_rag:response:"),
+        )
         self._initialize_graph()
+
+    def _env_bool(self, key: str, default: bool) -> bool:
+        val = os.environ.get(key)
+        if val is None:
+            return default
+        return val.strip().lower() not in {"0", "false", "no", "off"}
+
+    def _env_int(self, key: str, default: int) -> int:
+        val = os.environ.get(key)
+        if val is None:
+            return default
+        try:
+            return int(val)
+        except ValueError:
+            return default
 
     def _initialize_graph(self):
         try:
@@ -58,6 +218,21 @@ class ChatOrchestrator:
         self._langgraph_enabled = True
 
     def handle_chat(self, query: str, context: Dict[str, Any]) -> Dict[str, Any]:
+        cache_key = self.response_cache.make_key(query, context)
+        cached_response = self.response_cache.get(cache_key)
+        if cached_response is not None:
+            trace_logs = cached_response.get("trace_logs", [])
+            cached_response["trace_logs"] = [
+                f"Cache hit: Served from {self.response_cache.backend} response cache (LLM call skipped).",
+                *trace_logs,
+            ]
+            cached_response["cache"] = {
+                "hit": True,
+                "ttl_seconds": self.response_cache.ttl_seconds,
+                "backend": self.response_cache.backend,
+            }
+            return cached_response
+
         state = {
             "query": query,
             "context": context,
@@ -69,9 +244,23 @@ class ChatOrchestrator:
 
         if self._langgraph_enabled and self._compiled_graph is not None:
             result = self._compiled_graph.invoke(state)
-            return result["final_response"]
+            final_response = result["final_response"]
+            final_response["cache"] = {
+                "hit": False,
+                "ttl_seconds": self.response_cache.ttl_seconds,
+                "backend": self.response_cache.backend,
+            }
+            self.response_cache.set(cache_key, final_response)
+            return final_response
 
-        return self._run_classic(state)
+        final_response = self._run_classic(state)
+        final_response["cache"] = {
+            "hit": False,
+            "ttl_seconds": self.response_cache.ttl_seconds,
+            "backend": self.response_cache.backend,
+        }
+        self.response_cache.set(cache_key, final_response)
+        return final_response
 
     def _route_query(self, state: Dict[str, Any]) -> Dict[str, Any]:
         query = state["query"]

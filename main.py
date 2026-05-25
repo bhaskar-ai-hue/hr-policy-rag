@@ -124,6 +124,15 @@ class HRHTTPRequestHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps(response).encode("utf-8"))
             return
 
+        # 4. Cache Stats Endpoint
+        if path == "/api/cache/stats":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            response = chat_orchestrator.response_cache.stats()
+            self.wfile.write(json.dumps(response).encode("utf-8"))
+            return
+
         # --- POLICIES FILE SERVER ---
         if path.startswith("/policies/"):
             filename = os.path.basename(path)
@@ -246,12 +255,37 @@ class HRHTTPRequestHandler(BaseHTTPRequestHandler):
                 self.wfile.write(json.dumps({"error": f"Agent reasoning failed: {str(e)}"}).encode("utf-8"))
             return
 
+        # 3. Cache Clear Endpoint
+        if path == "/api/cache/clear":
+            try:
+                chat_orchestrator.response_cache.clear()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                response = {
+                    "status": "cleared",
+                    "cache": chat_orchestrator.response_cache.stats(),
+                }
+                self.wfile.write(json.dumps(response).encode("utf-8"))
+            except Exception as e:
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": str(e)}).encode("utf-8"))
+            return
+
         # Unsupported POST route
         self.send_response(404)
         self.end_headers()
 
 def run_server():
     print("Starting ABC Company Pure-Python Multi-Agent HR Portal...")
+    cache_stats = chat_orchestrator.response_cache.stats()
+    print(
+        "Cache backend: "
+        f"{cache_stats.get('backend')} | enabled={cache_stats.get('enabled')} | "
+        f"ttl={cache_stats.get('ttl_seconds')}s"
+    )
     server_address = ("", PORT)
     httpd = HTTPServer(server_address, HRHTTPRequestHandler)
     print(f"Server listening on http://localhost:{PORT}")

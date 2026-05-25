@@ -141,6 +141,34 @@ ollama pull llama3.1:8b
 
 If Ollama is unavailable, the application automatically falls back to the deterministic simulator.
 
+### Optional: Enable Redis Cache (Persists Across Server Restarts)
+The app now supports Redis-backed response caching so repeated queries can be answered without re-running router/LLM processing, even after process restarts.
+
+1. Install Redis Python client (one-time):
+```powershell
+pip install redis
+```
+2. Start Redis (local or remote) and set environment variables before starting `main.py`:
+```powershell
+$env:ENABLE_RESPONSE_CACHE = "true"
+$env:ENABLE_REDIS_CACHE = "true"
+$env:REDIS_URL = "redis://localhost:6379/0"
+$env:REDIS_KEY_PREFIX = "hr_rag:response:"
+$env:RESPONSE_CACHE_TTL_SECONDS = "600"
+```
+
+If Redis is unavailable, the system gracefully falls back to the in-memory cache.
+
+### Cache Admin APIs
+1. View cache stats:
+```powershell
+Invoke-RestMethod -Uri 'http://localhost:8000/api/cache/stats' -Method Get | ConvertTo-Json -Depth 5
+```
+2. Clear cache:
+```powershell
+Invoke-RestMethod -Uri 'http://localhost:8000/api/cache/clear' -Method Post | ConvertTo-Json -Depth 5
+```
+
 ---
 
 ## 5. Standard Verification Scenarios
