@@ -2,6 +2,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 import time
 from collections import OrderedDict
 from typing import Any, Dict
@@ -47,7 +48,9 @@ class QueryResponseCache:
                 self.backend = "memory"
 
     def make_key(self, query: str, context: Dict[str, Any]) -> str:
-        normalized_query = " ".join((query or "").strip().lower().split())
+        lowered = (query or "").strip().lower()
+        # Normalize punctuation and whitespace so semantically same queries map to one key.
+        normalized_query = re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", lowered)).strip()
         context_json = json.dumps(context or {}, sort_keys=True, separators=(",", ":"), default=str)
         raw_key = f"{normalized_query}::{context_json}"
         return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
@@ -178,6 +181,45 @@ class ChatOrchestrator:
         except ValueError:
             return default
 
+    def _extract_conversation_context(self, context: Dict[str, Any]) -> str:
+        history = context.get("history", []) if isinstance(context, dict) else []
+        if not isinstance(history, list):
+            return ""
+
+        lines = []
+        for turn in history[-8:]:
+            if not isinstance(turn, dict):
+                continue
+            role = str(turn.get("role", "user")).strip().lower()
+            text = str(turn.get("text", "")).strip()
+            if not text:
+                continue
+            label = "User" if role == "user" else "Assistant"
+            lines.append(f"{label}: {text}")
+
+        return "\n".join(lines)
+
+    def _is_follow_up_query(self, query: str) -> bool:
+        q = (query or "").strip().lower()
+        if not q:
+            return False
+        followup_markers = [
+            "that", "this", "it", "those", "these", "above", "earlier", "previous",
+            "what about", "and", "also", "same", "then", "after that", "more details",
+        ]
+        return len(q.split()) <= 10 or any(marker in q for marker in followup_markers)
+
+    def _build_effective_query(self, query: str, context: Dict[str, Any]):
+        conversation_context = self._extract_conversation_context(context)
+        if not conversation_context:
+            return query, ""
+
+        if self._is_follow_up_query(query):
+            effective_query = f"{query}\n\nRecent conversation context:\n{conversation_context}"
+            return effective_query, conversation_context
+
+        return query, conversation_context
+
     def _initialize_graph(self):
         try:
             from langgraph.graph import StateGraph, START, END
@@ -264,7 +306,9 @@ class ChatOrchestrator:
 
     def _route_query(self, state: Dict[str, Any]) -> Dict[str, Any]:
         query = state["query"]
-        router_analysis = self.router_agent.analyze_query(query)
+        context = state.get("context", {})
+        effective_query, conversation_context = self._build_effective_query(query, context)
+        router_analysis = self.router_agent.analyze_query(effective_query)
 
         is_hr = router_analysis.get("is_hr", True)
         missing_input = router_analysis.get("missing_input", False)
@@ -272,6 +316,8 @@ class ChatOrchestrator:
         method = router_analysis.get("method", "Rule-based Router")
 
         trace = state["trace"]
+        if effective_query != query:
+            trace.append("Follow-up context detected and applied from recent turns.")
         trace.append(f"Router Decision: HR Scope = {is_hr} | Category = '{category}' | Method = {method}")
 
         state.update(
@@ -281,6 +327,8 @@ class ChatOrchestrator:
                 "missing_input": missing_input,
                 "category": category,
                 "method": method,
+                "effective_query": effective_query,
+                "conversation_context": conversation_context,
                 "trace": trace,
             }
         )
@@ -306,7 +354,7 @@ class ChatOrchestrator:
 
     def _make_retrieve_node(self, spec: Dict[str, Any]):
         def _retrieve_docs(state: Dict[str, Any]) -> Dict[str, Any]:
-            query = state["query"]
+            query = state.get("effective_query", state["query"])
             category = spec["category"]
             agent_name = spec["name"]
             docs = self.rag_engine.search(query, category=category, top_k=2)
@@ -333,6 +381,7 @@ class ChatOrchestrator:
         def _generate_answer(state: Dict[str, Any]) -> Dict[str, Any]:
             query = state["query"]
             docs = state.get("docs", [])
+            conversation_context = state.get("conversation_context", "")
 
             agent = BaseAgent()
             agent.name = spec["name"]
@@ -340,7 +389,7 @@ class ChatOrchestrator:
             agent.source_documents = spec.get("source_documents", [])
             agent.escalation_contact = spec["escalation_contact"]
 
-            answer = agent.run_llm_or_simulator(query, docs)
+            answer = agent.run_llm_or_simulator(query, docs, conversation_context=conversation_context)
 
             agent_trace = state.get("agent_trace", [])
             agent_trace.append("Generated response based on policy matches.")
@@ -369,6 +418,8 @@ class ChatOrchestrator:
                 subgraph_result = subgraph.invoke({
                     "query": query,
                     "context": state.get("context", {}),
+                    "effective_query": state.get("effective_query", query),
+                    "conversation_context": state.get("conversation_context", ""),
                 })
                 answer = subgraph_result.get("answer", "")
                 documents_consulted = subgraph_result.get("documents_consulted", [])
@@ -380,8 +431,10 @@ class ChatOrchestrator:
                 agent.category = category
                 agent.source_documents = spec.get("source_documents", [])
                 agent.escalation_contact = escalation_contact
-                docs = self.rag_engine.search(query, category=category, top_k=2)
-                answer = agent.run_llm_or_simulator(query, docs)
+                effective_query = state.get("effective_query", query)
+                conversation_context = state.get("conversation_context", "")
+                docs = self.rag_engine.search(effective_query, category=category, top_k=2)
+                answer = agent.run_llm_or_simulator(query, docs, conversation_context=conversation_context)
                 documents_consulted = [
                     {"file_name": doc["file_name"], "title": doc["title"]} for doc in docs
                 ]

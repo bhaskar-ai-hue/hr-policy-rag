@@ -113,6 +113,104 @@ body {
     gap: 15px;
 }
 
+.chat-history-section {
+    padding: 16px;
+    gap: 12px;
+}
+
+.new-session-btn {
+    width: 100%;
+    border: 1px solid rgba(99, 102, 241, 0.45);
+    background: rgba(99, 102, 241, 0.12);
+    color: var(--text-primary);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: var(--transition-smooth);
+}
+
+.new-session-btn span {
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    font-size: 14px;
+    line-height: 1;
+}
+
+.new-session-btn:hover {
+    transform: translateY(-1px);
+    background: rgba(99, 102, 241, 0.2);
+}
+
+.chat-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 120px;
+}
+
+.history-item {
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 10px;
+    padding: 10px;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.history-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(99, 102, 241, 0.4);
+}
+
+.history-item.active {
+    border-color: rgba(99, 102, 241, 0.6);
+    background: rgba(99, 102, 241, 0.12);
+}
+
+.history-item-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.3;
+}
+
+.history-item-preview {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.history-item-meta {
+    margin-top: 6px;
+    font-size: 10px;
+    color: #818896;
+}
+
+.no-history-tip {
+    font-size: 12px;
+    color: var(--text-muted);
+    border: 1px dashed var(--border-color);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+}
+
 .section-title {
     font-size: 12px;
     font-weight: 600;
@@ -467,6 +565,60 @@ body {
     color: var(--primary);
 }
 
+.meta-pill.source-pill {
+    font-weight: 600;
+}
+
+.source-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    box-shadow: 0 0 8px rgba(156, 163, 175, 0.5);
+}
+
+.meta-pill.source-cache-hit {
+    border-color: rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.1);
+}
+
+.meta-pill.source-cache-hit .source-dot {
+    background: var(--success);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+}
+
+.meta-pill.source-cache-hit strong {
+    color: #34d399;
+}
+
+.meta-pill.source-cache-miss {
+    border-color: rgba(245, 158, 11, 0.35);
+    background: rgba(245, 158, 11, 0.08);
+}
+
+.meta-pill.source-cache-miss .source-dot {
+    background: var(--warning);
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.8);
+}
+
+.meta-pill.source-cache-miss strong {
+    color: #fbbf24;
+}
+
+.meta-pill.source-unknown {
+    border-color: rgba(59, 130, 246, 0.35);
+    background: rgba(59, 130, 246, 0.08);
+}
+
+.meta-pill.source-unknown .source-dot {
+    background: #60a5fa;
+    box-shadow: 0 0 8px rgba(96, 165, 250, 0.8);
+}
+
+.meta-pill.source-unknown strong {
+    color: #93c5fd;
+}
+
 .meta-pill.escalate {
     border-color: rgba(239, 68, 68, 0.2);
     background: rgba(239, 68, 68, 0.02);
@@ -777,6 +929,31 @@ body {
     flex-direction: column;
     gap: 6px;
     font-size: 13px;
+}
+
+.session-id-row {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(99, 102, 241, 0.2);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.session-id-row code {
+    display: inline-block;
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 4px 8px;
+    color: var(--text-primary);
+    font-family: monospace;
 }
 
 .badge {

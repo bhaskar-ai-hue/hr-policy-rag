@@ -5,7 +5,7 @@ import urllib.parse
 import urllib.request
 import urllib.error
 import sys
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import HTTPServer, ThreadingHTTPServer, BaseHTTPRequestHandler
 
 # Append current directory to sys.path for portable python embed imports
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -60,6 +60,13 @@ def check_ollama_available() -> bool:
 
 class HRHTTPRequestHandler(BaseHTTPRequestHandler):
 
+    def handle_one_request(self):
+        try:
+            super().handle_one_request()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+            # Client disconnected before response fully flushed; ignore noisy socket errors.
+            return
+
     def end_headers(self):
         # Enable CORS for local development
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -81,6 +88,7 @@ class HRHTTPRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/health":
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             response = {
                 "status": "online",
@@ -93,6 +101,7 @@ class HRHTTPRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/documents":
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             
             policy_files = []
@@ -115,6 +124,7 @@ class HRHTTPRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/settings":
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             response = {
                 "ollama_host": os.environ.get("OLLAMA_HOST", "http://localhost:11434"),
@@ -128,6 +138,7 @@ class HRHTTPRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/cache/stats":
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             response = chat_orchestrator.response_cache.stats()
             self.wfile.write(json.dumps(response).encode("utf-8"))
@@ -179,6 +190,7 @@ class HRHTTPRequestHandler(BaseHTTPRequestHandler):
             ext = os.path.splitext(normalized_path)[1]
             mime_type = MIME_TYPES.get(ext, "application/octet-stream")
             self.send_header("Content-Type", mime_type)
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             with open(normalized_path, "rb") as f:
                 self.wfile.write(f.read())
@@ -287,7 +299,7 @@ def run_server():
         f"ttl={cache_stats.get('ttl_seconds')}s"
     )
     server_address = ("", PORT)
-    httpd = HTTPServer(server_address, HRHTTPRequestHandler)
+    httpd = ThreadingHTTPServer(server_address, HRHTTPRequestHandler)
     print(f"Server listening on http://localhost:{PORT}")
     try:
         httpd.serve_forever()

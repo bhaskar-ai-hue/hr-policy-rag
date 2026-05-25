@@ -22,7 +22,8 @@ class RouterAgent:
                 'sales growth', 'org parameter'
             ],
             'holiday': [
-                'holiday', 'holidays', 'calendar', 'public holiday', 'restricted holiday', 'optional holiday', 
+                'holiday', 'holidays', 'calendar', 'public holiday', 'restricted holiday', 'optional holiday',
+                'leave', 'leave policy', 'casual leave', 'sick leave', 'earned leave', 'annual leave', 'comp off',
                 'diwali', 'republic day', 'gandhi jayanti', 'independence day'
             ],
             'recruitment': [
@@ -33,7 +34,8 @@ class RouterAgent:
                 'usb', 'it user', 'core values', 'anti-corruption', 'bribery'
             ],
             'posh': [
-                'posh', 'harassment', 'sexual harassment', 'icc', 'complaint', 'ananya sharma', 'confidential report'
+                'posh', 'harassment', 'sexual harassment', 'icc', 'complaint', 'ananya sharma', 'confidential report',
+                'women', 'woman', 'female', 'unsafe', 'misconduct'
             ],
             'local_guidelines': [
                 'mobile', 'reimbursement', 'local', 'india hr', 'guidelines', 'core hours', 'attendance', 
@@ -71,12 +73,54 @@ class RouterAgent:
             r'\bwistleblower\b': 'whistleblower',
             r'\bwhistle-blower\b': 'whistleblower',
             r'\bcarer\b': 'career',
-            r'\bcarere\b': 'career'
+            r'\bcarere\b': 'career',
+            r'\bharasment\b': 'harassment',
+            r'\bharrasment\b': 'harassment',
+            r'\bharrament\b': 'harassment',
+            r'\bharasement\b': 'harassment',
+            r'\bharrasement\b': 'harassment',
+            r'\bcontinues\b': 'continuous',
+            r'\bcontinous\b': 'continuous',
+            r'\bcasual\s+lv\b': 'casual leave',
+            r'\bsick\s+lv\b': 'sick leave',
+            r'\bearned\s+lv\b': 'earned leave',
+            r'\bprivilege\s+lv\b': 'privilege leave',
+            r'\bcl\b': 'casual leave',
+            r'\bsl\b': 'sick leave',
+            r'\bel\b': 'earned leave',
+            r'\bpl\b': 'privilege leave'
         }
         corrected = text
         for typo, correction in typos.items():
             corrected = re.sub(typo, correction, corrected)
         return corrected
+
+    def _apply_route_overrides(self, cleaned_query: str, result: Dict[str, Any]) -> Dict[str, Any]:
+        # Force Holiday & Leave category for leave-policy style questions.
+        if 'leave' in cleaned_query and any(k in cleaned_query for k in ['policy', 'casual', 'sick', 'earned', 'annual', 'comp off']):
+            result["is_hr"] = True
+            result["missing_input"] = False
+            result["category"] = "holiday"
+            result["confidence"] = max(float(result.get("confidence", 0.0)), 0.95)
+            result["method"] = "Rule-based Router (override)"
+
+        # Force Holiday & Leave for consecutive/continuous leave restrictions and shorthand (CL/SL/EL/PL).
+        if any(k in cleaned_query for k in ['casual leave', 'sick leave', 'earned leave', 'privilege leave']):
+            if any(k in cleaned_query for k in ['continuous', 'consecutive', 'restriction', 'restrictions', 'limit', 'limits']):
+                result["is_hr"] = True
+                result["missing_input"] = False
+                result["category"] = "holiday"
+                result["confidence"] = max(float(result.get("confidence", 0.0)), 0.95)
+                result["method"] = "Rule-based Router (override)"
+
+        # Force recruitment for referral payout timeline phrasing.
+        if 'salary cycle' in cleaned_query and 'probation' in cleaned_query:
+            result["is_hr"] = True
+            result["missing_input"] = False
+            result["category"] = "recruitment"
+            result["confidence"] = max(float(result.get("confidence", 0.0)), 0.95)
+            result["method"] = "Rule-based Router (override)"
+        return result
 
     def route_llm(self, query: str) -> Dict[str, Any]:
         """Routes query using local Ollama LLM via urllib."""
@@ -127,13 +171,14 @@ class RouterAgent:
         # 1. Try LLM Routing first if available
         llm_result = self.route_llm(query)
         if llm_result:
-            return {
+            result = {
                 "is_hr": llm_result.get("is_hr", True),
                 "missing_input": llm_result.get("missing_input", False),
                 "category": llm_result.get("category", "general"),
                 "confidence": llm_result.get("confidence", 0.95),
                 "method": "LLM Router"
             }
+            return self._apply_route_overrides(cleaned_query, result)
 
         # 2. Simulator Routing (Rule-based fallbacks)
         is_hr = True
@@ -142,7 +187,7 @@ class RouterAgent:
                 is_hr = False
                 break
         
-        hr_indicators = ['policy', 'hr', 'leave', 'holiday', 'hoilday', 'holday', 'insurance', 'insurence', 'insruance', 'pay', 'compensat', 'salary', 'work', 'job', 'competenc', 'office', 'reimburse', 'benefit', 'whistleblower', 'wistleblower', 'ethics', 'travel', 'exit', 'notice', 'probation', 'career', 'progress', 'hiring', 'referral', 'posh', 'harassment', 'icc', 'creche', 'daycare']
+        hr_indicators = ['policy', 'hr', 'leave', 'holiday', 'hoilday', 'holday', 'insurance', 'insurence', 'insruance', 'pay', 'compensat', 'salary', 'work', 'job', 'competenc', 'office', 'reimburse', 'benefit', 'whistleblower', 'wistleblower', 'ethics', 'travel', 'exit', 'notice', 'probation', 'career', 'progress', 'hiring', 'referral', 'posh', 'harassment', 'harasment', 'harrasment', 'harrament', 'icc', 'women', 'woman', 'female', 'creche', 'daycare', 'casual leave', 'sick leave', 'earned leave', 'privilege leave']
         if not is_hr or (not any(ind in cleaned_query for ind in hr_indicators) and len(cleaned_query.split()) < 4):
             if not any(greet in cleaned_query for greet in ['hello', 'hi', 'hey', 'good morning', 'good afternoon']):
                 is_hr = False
@@ -178,10 +223,11 @@ class RouterAgent:
                 "method": "Rule-based Router"
             }
 
-        return {
+        result = {
             "is_hr": True,
             "missing_input": missing_input,
             "category": assigned_category,
             "confidence": 0.85 if highest_score > 0 else 0.50,
             "method": "Rule-based Router"
         }
+        return self._apply_route_overrides(cleaned_query, result)

@@ -14,7 +14,7 @@ class BaseAgent:
     def __init__(self):
         pass
 
-    def run_llm_or_simulator(self, query: str, context_documents: List[Dict[str, Any]]) -> str:
+    def run_llm_or_simulator(self, query: str, context_documents: List[Dict[str, Any]], conversation_context: str = "") -> str:
         """Runs local Ollama LLM call, otherwise falls back to simulator."""
         ollama_host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
         ollama_model = os.environ.get("OLLAMA_MODEL", "llama3.1:8b")
@@ -29,6 +29,7 @@ class BaseAgent:
             f"If the context does not contain the answer, state that you cannot find the answer in approved policies and decline to speculate. "
             f"Format your response beautifully with markdown.\n\n"
             f"Escalation contact: {self.escalation_contact}\n\n"
+            f"Recent conversation context:\n{conversation_context or 'None'}\n\n"
             f"Context approved documents:\n{doc_context_text}\n\n"
             f"Employee Query: {query}\n\n"
             f"Answer:"
@@ -40,7 +41,7 @@ class BaseAgent:
             except Exception as e:
                 print(f"Ollama call failed, falling back to simulator. Error: {e}")
 
-        return self.simulate_response(query, context_documents)
+        return self.simulate_response(query, context_documents, conversation_context=conversation_context)
 
     def call_ollama(self, prompt: str, host: str, model: str) -> str:
         url = f"{host}/api/generate"
@@ -65,7 +66,7 @@ class BaseAgent:
                 return res_data["response"]
             raise ValueError(f"Malformed response from Ollama: {res_data}")
 
-    def simulate_response(self, query: str, context_documents: List[Dict[str, Any]]) -> str:
+    def simulate_response(self, query: str, context_documents: List[Dict[str, Any]], conversation_context: str = "") -> str:
         """High-fidelity deterministic response simulator when no LLM API is available."""
         if not context_documents:
             return (
@@ -74,28 +75,54 @@ class BaseAgent:
             )
 
         best_doc = context_documents[0]
-        content = best_doc['content']
         
         response = (
             f"### Policy Response from **{self.name}**\n\n"
             f"Retrieved Policy Source: `{best_doc['file_name']}`\n\n"
             f"Based on the approved ABC Company policy guidelines, here are the details for your request:\n\n"
         )
-        
-        paragraphs = [p.strip() for p in content.split('\n\n') if p.strip()]
-        relevant_paragraphs = []
-        
-        keywords = [w for w in re.findall(r'\b\w{4,}\b', query.lower())]
-        for para in paragraphs:
-            para_lower = para.lower()
-            if para.startswith('#') or any(kw in para_lower for kw in keywords):
-                p_display = re.sub(r'^(#{1,4}\s+)', '#### ', para)
-                relevant_paragraphs.append(p_display)
 
-        if relevant_paragraphs:
-            response += "\n\n".join(relevant_paragraphs)
+        combined_query = f"{query}\n{conversation_context}".strip()
+        query_keywords = [w for w in re.findall(r'\b\w{4,}\b', combined_query.lower())]
+        scored_passages = []
+
+        # Score passages from all retrieved chunks so title-only chunks do not dominate the final answer.
+        for doc in context_documents:
+            content = doc.get('content', '')
+            if not content.strip():
+                continue
+
+            passages = [p.strip() for p in content.split('\n\n') if p.strip()]
+            for passage in passages:
+                plain_text = re.sub(r'^#{1,4}\s*', '', passage).strip()
+                if len(plain_text) < 25:
+                    continue
+
+                lower = plain_text.lower()
+                overlap = sum(1 for kw in query_keywords if kw in lower)
+                structural_bonus = 1 if passage.startswith(('#', '-', '1.', '2.', '3.')) else 0
+                score = overlap * 3 + structural_bonus + min(len(plain_text) / 500.0, 1.0)
+
+                scored_passages.append((score, passage))
+
+        scored_passages.sort(key=lambda x: x[0], reverse=True)
+        selected = []
+        seen = set()
+        for _, passage in scored_passages:
+            normalized = re.sub(r'\s+', ' ', passage).strip().lower()
+            if normalized in seen:
+                continue
+            seen.add(normalized)
+            selected.append(re.sub(r'^(#{1,4}\s+)', '#### ', passage))
+            if len(selected) >= 4:
+                break
+
+        if selected:
+            response += "\n\n".join(selected)
         else:
-            response += re.sub(r'^(#{1,4}\s+)', '#### ', content)
+            # Defensive fallback when chunking produced unusually sparse passages.
+            fallback_content = re.sub(r'^(#{1,4}\s+)', '#### ', best_doc.get('content', '').strip())
+            response += fallback_content if fallback_content else "No detailed policy text found in retrieved chunks."
 
         response += f"\n\n---\n\n**Need additional support?**\n"
         response += f"If this doesn't fully answer your question, please escalate your query to **{self.escalation_contact}**."

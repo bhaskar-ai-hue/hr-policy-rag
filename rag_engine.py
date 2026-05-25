@@ -34,6 +34,21 @@ class RAGEngine:
         }
         return [w for w in words if w not in stopwords]
 
+    def _normalize_query_aliases(self, query: str) -> str:
+        """Expand common HR abbreviations and variants to improve retrieval recall."""
+        normalized = query.lower()
+        replacements = {
+            r'\bcontinues\b': 'continuous',
+            r'\bcontinous\b': 'continuous',
+            r'\bcl\b': 'casual leave',
+            r'\bsl\b': 'sick leave',
+            r'\bel\b': 'earned leave',
+            r'\bpl\b': 'privilege leave'
+        }
+        for pattern, replacement in replacements.items():
+            normalized = re.sub(pattern, replacement, normalized)
+        return normalized
+
     def _extract_clean_text_from_pdf_binary(self, pdf_path: str) -> str:
         """Fallback binary stream text extractor using standard zlib and keyword filters (0 pip dependencies)."""
         import zlib
@@ -151,10 +166,11 @@ class RAGEngine:
 
     def search(self, query: str, category: str = None, top_k: int = 3) -> List[Dict[str, Any]]:
         """Performs localized TF-IDF and keyword matching over document chunks, filtered by category if required."""
-        query_tokens = self._clean_text(query)
+        normalized_query = self._normalize_query_aliases(query)
+        query_tokens = self._clean_text(normalized_query)
         if not query_tokens:
             # If query is short/empty or has only stop words, do a direct string match fallback
-            return self._fallback_match(query, category, top_k)
+            return self._fallback_match(normalized_query, category, top_k)
 
         scored_chunks = []
         for chunk in self.chunks:
@@ -179,7 +195,7 @@ class RAGEngine:
             score += keyword_coverage * 2.0  # Boost for matching more query terms
 
             # Phrase-level matching boost
-            query_lower = query.lower()
+            query_lower = normalized_query
             content_lower = chunk['content'].lower()
             if query_lower in content_lower:
                 score += 5.0
@@ -205,7 +221,17 @@ class RAGEngine:
 
         # Fallback if no results
         if not results:
-            return self._fallback_match(query, category, top_k)
+            fallback_results = self._fallback_match(normalized_query, category, top_k)
+            if fallback_results:
+                return fallback_results
+
+            # Last resort: when category is known, return top chunks from that category
+            # so the assistant can still ground the response in the relevant policy document.
+            if category:
+                category_chunks = [chunk for chunk in self.chunks if chunk.get('category') == category]
+                if category_chunks:
+                    return category_chunks[:top_k]
+            return []
 
         return results
 

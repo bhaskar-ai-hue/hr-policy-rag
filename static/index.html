@@ -34,15 +34,14 @@
                 </button>
             </div>
 
-            <!-- Policy Explore Area -->
-            <div class="sidebar-section">
-                <h3 class="section-title">Approved Documents</h3>
-                <div class="search-docs-box">
-                    <input type="text" id="doc-search" placeholder="Search policy registry...">
-                </div>
-                <div class="document-list" id="document-list">
-                    <div class="loading-spinner">Loading policy files...</div>
-                </div>
+            <div class="sidebar-section chat-history-section">
+                <button class="new-session-btn" id="new-session-btn">
+                    <span>+</span>
+                    Start New Session
+                </button>
+                <div class="section-title">Search History</div>
+                <div class="chat-history-list" id="chat-history-list"></div>
+                <div class="no-history-tip" id="no-history-tip">No conversation yet. Ask your first query.</div>
             </div>
 
             <!-- Sidebar Bottom Action -->
@@ -194,9 +193,14 @@
                         <li>Local Simulator: <span class="badge success">Active</span></li>
                         <li>Ollama Local LLM: <span class="badge" id="status-ollama">Inactive</span></li>
                     </ul>
+                    <div class="session-id-row">
+                        <span>Session ID:</span>
+                        <code id="session-id-text">Loading...</code>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">
+                <button class="btn secondary-btn" id="reset-session-btn">Reset Session</button>
                 <button class="btn secondary-btn" id="reset-settings-btn">Reset Defaults</button>
                 <button class="btn primary-btn" id="save-settings-btn">Save Configuration</button>
             </div>
